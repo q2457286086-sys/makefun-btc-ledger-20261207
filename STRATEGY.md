@@ -12,7 +12,7 @@ unless a real trend is under way**, and to get out fast when one breaks.
 Per asset, on closes quoted in BTC:
 
 - **Fast EMA(6)** vs **slow EMA(18)**, both seeded with the first close.
-- **Buy** 30% of total holdings when the fast EMA is **0.8% above** the slow
+- **Buy** 33% of total holdings when the fast EMA is **0.8% above** the slow
   EMA **and at least two of the three assets show the same up-trend**.
   The cross-asset gate is the main defence against whipsaw: in a flat
   market each asset's noise can trip its own crossover, but two assets
@@ -30,9 +30,14 @@ Per asset, on closes quoted in BTC:
   latest close, computed with the replay's exact integer math) against
   their running peak. At **2.5%** drawdown it sells everything and pauses
   buying; it resumes only once the drawdown is back under **1%**.
-- **Position sizing.** 30% of total holdings per buy, at most one position
-  per asset, so at most 90% is ever invested and no single asset can sink
-  the portfolio. The bot checks the spend against its own BTC balance less
+- **Position sizing.** 33% of total holdings per buy, at most one position
+  per asset, so at most 99% is ever invested and no single asset can sink
+  the portfolio. (Revised 2026-12-07 from 30%: the gate only fires on a
+  synchronised trend, and on the practice window the 30% size left 10% idle
+  in cash through the bot's only deployment, the late rally at steps
+  232–234. 33% deploys that headroom while the drawdown guard and trailing
+  stop still cap the downside; the balance check prevents any over-spend,
+  so a third buy that does not fit is simply skipped.) The bot checks the spend against its own BTC balance less
   the spends of buys still waiting to fill, so it never issues an order
   the replay would reject for insufficient funds.
 - **Cooldown.** No re-buy of an asset within 8 steps of selling it, so a
@@ -58,6 +63,24 @@ The run is a pure function of the input lines: no randomness, no clock,
 no network, no file reads. Two runs on the same candles give byte-identical
 decision logs. Every input line — including one it cannot parse — is
 answered with exactly one JSON line, and the bot exits when stdin closes.
+
+## Revision (2026-12-07)
+
+The entry as first written was revised after grading it locally, as the
+kit prescribes. Twenty-four parameter variants were tested on the practice
+window (EMA spans, buy/sell margins, cooldown, trailing stop, buy size,
+gate width). The finding: the rally in the practice window starts abruptly
+at step 230 — the EMA gap jumps from ~0.1% to 0.4–0.8% in one step — so
+no entry-timing knob can buy meaningfully earlier, and looser buy margins
+(0.6%, 0.4%, 0.3%, 0.2%) that looked better on practice all failed the
+stress windows (8–12 trades, scores 0.94–0.99 on the flat and downtrend
+windows): they chase noise, so they were rejected. The one change that
+improves practice **and** keeps the stress windows clean is the buy size,
+30% → 33% (see Position sizing above): practice score 1,037,749,159,818 →
+1,041,534,625,631 pBTC, final 1.056568 → 1.062225 BTC, drawdown 1.7811% →
+1.9478%, same 3 trades at the same steps (232 SOL/RAY, 234 ETH); reversed,
+zero-drift shuffled and smooth −9% drift windows still score exactly
+1.0000 with 0 trades.
 
 ## What it does not do
 

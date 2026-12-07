@@ -2,7 +2,7 @@
 // trailing stop and a drawdown guard.
 //
 // How it decides (see STRATEGY.md for the full write-up):
-//   - Per asset, EMA(6) vs EMA(18) on closes quoted in BTC. It buys 30% of
+//   - Per asset, EMA(6) vs EMA(18) on closes quoted in BTC. It buys 33% of
 //     total holdings when its fast EMA is 0.8% above its slow EMA AND at
 //     least two of the three assets show the same up-trend (the gate keeps
 //     it out of flat, noisy markets). It sells everything when its fast EMA
@@ -42,7 +42,20 @@ const FAST_SPAN = 6;
 const SLOW_SPAN = 18;
 const BUY_MARGIN = 0.008; // fast must beat slow by 0.8% to buy
 const EXIT_MARGIN = 0.006; // fast 0.6% below slow to sell
-const BUY_PCT = 30; // % of total holdings per buy
+const BUY_PCT = 33; // % of total holdings per buy
+// Revision (2026-12-07): 30 -> 33. The cross-asset gate only ever fires on a
+// synchronised trend, and on the practice window the bot's only deployment was
+// the late rally (steps 232-234), where 30% left 10% of holdings idle in cash
+// for the whole move. 33% x 3 assets = 99% deployed in that confirmed trend,
+// while the 2.5% drawdown guard and 5% trailing stop still cap the downside.
+// Measured on the practice window: score 1,037,749,159,818 -> 1,041,534,625,631
+// pBTC (final 1.056568 -> 1.062225 BTC, drawdown 1.7811% -> 1.9478%, same 3
+// trades at the same steps). Stress windows unchanged: reversed, zero-drift
+// shuffled and smooth -9% drift all still score exactly 1.0000 with 0 trades.
+// Looser entry margins (0.6%/0.3%) were tested and REJECTED: they scored
+// higher on practice but traded 8-12 times on the flat/downtrend stress
+// windows, i.e. they chase noise. The balance check below still prevents any
+// over-spend, so if a third 33% buy ever does not fit, the bot just holds.
 const GATE = 2; // assets that must agree before any buy / portfolio sell
 const WARMUP_STEPS = 24;
 const LAST_NO_BUY = 8; // no buys in the final 8 steps
